@@ -1,0 +1,93 @@
+// Prisma schema extension for EdTech marketplace
+// Adds Course, Module, Lesson, Quiz, Puzzle, StudentProfile, ParentProfile
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ...existing User, TeacherProfile, UserRole...
+
+model Course {
+  id          String   @id @default(cuid())
+  title       String
+  description String
+  visibility  CourseVisibility @default(PUBLIC)
+  teacherId   String
+  teacher     TeacherProfile @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  modules     Module[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Module {
+  id        String   @id @default(cuid())
+  courseId  String
+  course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  title     String
+  order     Int
+  lessons   Lesson[]
+}
+
+model Lesson {
+  id         String   @id @default(cuid())
+  moduleId   String
+  module     Module   @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  title      String
+  content    Json
+  order      Int
+  lessonType LessonType
+  quiz       Quiz?
+  puzzle     Puzzle?
+}
+
+model Quiz {
+  id        String   @id @default(cuid())
+  lessonId  String   @unique
+  lesson    Lesson   @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  questions Json
+  answers   Json
+  maxScore  Int
+}
+
+model Puzzle {
+  id        String   @id @default(cuid())
+  lessonId  String   @unique
+  lesson    Lesson   @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  questions Json
+  answers   Json
+  maxScore  Int
+}
+
+model StudentProfile {
+  id              String   @id @default(cuid())
+  userId          String   @unique
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  enrolledCourses Course[] @relation("EnrolledCourses")
+  hybridGrades    Json
+  badges          String[]
+  progress        Json
+}
+
+model ParentProfile {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  children  StudentProfile[] @relation("ParentChildren")
+}
+
+enum CourseVisibility {
+  PUBLIC
+  PRIVATE
+}
+
+enum LessonType {
+  video
+  text
+  quizs
+  puzzle
+}
